@@ -3,17 +3,28 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/jei_bg"
     android:orientation="vertical">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="?attr/actionBarSize"
+        android:background="@color/jei_navy"
+        android:theme="@style/ThemeOverlay.JEI.Toolbar"
+        app:title="@string/my_bookings"
+        app:titleTextColor="@color/white" />
 
     <HorizontalScrollView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingHorizontal="12dp"
-        android:paddingTop="8dp"
+        android:paddingStart="16dp"
+        android:paddingTop="12dp"
+        android:paddingEnd="16dp"
         android:scrollbars="none">
 
         <com.google.android.material.chip.ChipGroup
-            android:id="@+id/chip_group_status"
+            android:id="@+id/status_chips"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             app:selectionRequired="true"
@@ -21,33 +32,33 @@
             app:singleSelection="true">
 
             <com.google.android.material.chip.Chip
-                android:id="@+id/chip_status_all"
+                android:id="@+id/chip_all"
                 style="@style/Widget.Material3.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:checked="true"
-                android:text="@string/chip_all" />
+                android:text="@string/filter_all" />
 
             <com.google.android.material.chip.Chip
-                android:id="@+id/chip_status_confirmed"
+                android:id="@+id/chip_confirmed"
                 style="@style/Widget.Material3.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/chip_confirmed" />
+                android:text="@string/filter_confirmed" />
 
             <com.google.android.material.chip.Chip
-                android:id="@+id/chip_status_completed"
+                android:id="@+id/chip_completed"
                 style="@style/Widget.Material3.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/chip_completed" />
+                android:text="@string/filter_completed" />
 
             <com.google.android.material.chip.Chip
-                android:id="@+id/chip_status_cancelled"
+                android:id="@+id/chip_cancelled"
                 style="@style/Widget.Material3.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/chip_cancelled" />
+                android:text="@string/filter_cancelled" />
         </com.google.android.material.chip.ChipGroup>
     </HorizontalScrollView>
 
@@ -57,19 +68,23 @@
         android:layout_weight="1">
 
         <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/rv_bookings"
+            android:id="@+id/booking_list"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
+            app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
             android:clipToPadding="false"
-            android:paddingHorizontal="12dp"
-            android:paddingVertical="8dp" />
+            android:paddingTop="6dp"
+            android:paddingBottom="12dp" />
 
         <TextView
-            android:id="@+id/tv_empty"
-            android:layout_width="wrap_content"
+            android:id="@+id/empty_text"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
-            android:text="@string/no_bookings"
+            android:gravity="center"
+            android:padding="24dp"
+            android:text="@string/empty_bookings"
+            android:textColor="@color/jei_muted"
             android:visibility="gone" />
     </FrameLayout>
 </LinearLayout>

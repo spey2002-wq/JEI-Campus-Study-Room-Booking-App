@@ -1,63 +1,43 @@
 package com.jei.campusbooking
 
-import android.graphics.Color
+import android.content.Intent
 import android.os.Bundle
-import android.view.View
-import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.updatePadding
+import androidx.core.view.isVisible
+import androidx.navigation.NavOptions
 import androidx.navigation.fragment.NavHostFragment
-import androidx.navigation.ui.AppBarConfiguration
-import androidx.navigation.ui.setupActionBarWithNavController
 import androidx.navigation.ui.setupWithNavController
+import com.jei.campusbooking.data.SessionManager
 import com.jei.campusbooking.databinding.ActivityMainBinding
 
 class MainActivity : AppCompatActivity() {
-
     private lateinit var binding: ActivityMainBinding
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        // Keep content out from under the status bar / navigation bar
-        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            view.updatePadding(top = bars.top, bottom = bars.bottom, left = bars.left, right = bars.right)
-            insets
+        val navHost = supportFragmentManager.findFragmentById(R.id.nav_host) as NavHostFragment
+        val navController = navHost.navController
+        binding.bottomNav.setupWithNavController(navController)
+        navController.addOnDestinationChangedListener { _, destination, _ ->
+            val showNav = destination.id == R.id.roomListFragment || destination.id == R.id.myBookingsFragment
+            binding.bottomNav.isVisible = showNav
         }
 
-        setSupportActionBar(binding.toolbar)
-
-        val navHost = supportFragmentManager
-            .findFragmentById(R.id.nav_host_fragment) as NavHostFragment
-        val navController = navHost.navController
-
-        // Rooms and My Bookings are the two top-level (bottom navigation) screens
-        val appBarConfiguration = AppBarConfiguration(
-            setOf(R.id.roomListFragment, R.id.myBookingsFragment)
-        )
-        setupActionBarWithNavController(navController, appBarConfiguration)
-        binding.bottomNav.setupWithNavController(navController)
-
-        // Hide the bottom bar on the detail and booking-form screens
-        navController.addOnDestinationChangedListener { _, destination, _ ->
-            // white back arrow on the blue toolbar
-            binding.toolbar.setNavigationIconTint(Color.WHITE)
-            binding.bottomNav.visibility = when (destination.id) {
-                R.id.roomListFragment, R.id.myBookingsFragment -> View.VISIBLE
-                else -> View.GONE
-            }
+        if (savedInstanceState == null && SessionManager(this).isLoggedIn()) {
+            navController.navigate(
+                R.id.roomListFragment,
+                null,
+                NavOptions.Builder().setPopUpTo(R.id.loginFragment, true).build()
+            )
         }
     }
 
-    override fun onSupportNavigateUp(): Boolean {
-        val navHost = supportFragmentManager
-            .findFragmentById(R.id.nav_host_fragment) as NavHostFragment
-        return navHost.navController.navigateUp() || super.onSupportNavigateUp()
+    fun restartAtLogin() {
+        val intent = Intent(this, MainActivity::class.java)
+        intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+        startActivity(intent)
     }
 }

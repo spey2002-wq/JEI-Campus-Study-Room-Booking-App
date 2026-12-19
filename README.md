@@ -1,89 +1,76 @@
 # JEI Smart Campus Study Room Booking App
 
-Android midterm / final project for **JEI University** (Computer Software).
-Students browse campus study rooms, see which time slots are already taken, and book a free slot.
-Conflicting bookings are rejected automatically.
+Android app for JEI University students to browse study rooms, see booked time slots, and reserve a room without a double booking. Administrators can close a room for maintenance.
 
-| | |
-|---|---|
-| **Student** | RAI SPANDAN (2025621055) |
-| **Language / UI** | Kotlin, XML layouts with ViewBinding, Material 3 |
-| **Architecture** | Fragment → ViewModel → Repository → Room DAO → SQLite |
-| **Min / Target SDK** | 28 / 36 |
+Student: RAI SPANDAN (2025621055)
 
-The planning & design document is in [`proposal.md`](proposal.md) and the database schema notes are in [`schema_notes.txt`](schema_notes.txt).
+This project follows the midterm planning proposal: Kotlin, View Binding, Material 3, Navigation with Safe Args, RecyclerView + ListAdapter, and a local Room (SQLite) database named `campus_booking_database`.
 
-## Screens
+## What you can do
 
-| Rooms | Room details | Booking form | My bookings |
-|:---:|:---:|:---:|:---:|
-| ![Rooms](docs/screenshots/1_room_list.png) | ![Details](docs/screenshots/2_room_detail.png) | ![Form](docs/screenshots/3_booking_form_conflict.png) | ![Bookings](docs/screenshots/4_my_bookings.png) |
+- Sign in as a student or an administrator.
+- Browse rooms, search by name or building, and filter by capacity.
+- Open a room, move between dates, and see confirmed bookings.
+- Book a slot. The app blocks past dates, end times that are not after the start, bookings longer than 3 hours, closed rooms, and overlapping confirmed bookings.
+- View, cancel, or check out your own bookings.
+- As an administrator, open or close a room. A closed room cannot be booked.
 
-1. **RoomListFragment** – `RecyclerView` of rooms, search box, capacity filter chips.
-2. **RoomDetailFragment** – room info, day selector, `RecyclerView` of booked time slots.
-3. **BookingApplyFragment** – date / time pickers, purpose, validation and conflict check.
-4. **MyBookingsFragment** – booking history with status filter, **Cancel** and **Check-out**.
+## Demo accounts
 
-Navigation uses a single `MainActivity`, a `NavHostFragment` and `nav_graph.xml`
-(`RoomList → RoomDetail → BookingApply → MyBookings`) plus a bottom navigation bar.
+Sample accounts are created on the phone the first time the database is built. They stay on the device. This README does not list passwords.
 
-## Database (Room, `campus_booking_database`)
+On the sign-in screen, tap **Student · RAI SPANDAN** or **Admin · Park Hana**, then tap Sign in.
 
-| Table | Purpose |
-|---|---|
-| `users` | students / admins |
-| `study_rooms` | bookable rooms (building, floor, capacity, equipment, availability) |
-| `reservations` | bookings; FK → `users.user_id` and `study_rooms.room_id` |
+Kim Minjun already has a booking today from 10:00 to 12:00 in Study Room A-202, so that slot is a ready conflict example. Quiet Room C-001 starts closed.
 
-Sample users and rooms are inserted the first time the database is created
-(see `AppDatabase.kt`). The app currently runs as the demo student `user_id = 1`
-(there is no login screen yet).
+## Run it
 
-Booking rules (checked in `BookingViewModel` / `BookingRepository`):
-date not in the past, end after start, max 3 hours, room must be open, and no overlap
-with another `CONFIRMED` booking of the same room (check + insert run in one transaction).
+1. Install Android Studio with Android SDK 36.
+2. Open this repository folder in Android Studio.
+3. Let Gradle sync. If `local.properties` points at the wrong SDK, delete that file and let Android Studio recreate it.
+4. Run the `app` configuration on an emulator or a phone (Android 8.0 / API 26 or newer).
 
-## Project structure
+From a terminal, with the SDK installed:
+
+```bash
+gradlew.bat :app:assembleDebug
+```
+
+The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
+
+## Project map
 
 ```
 app/src/main/java/com/jei/campusbooking/
-├── MainActivity.kt
-├── data/
-│   ├── AppDatabase.kt          Room database + seed data
-│   ├── entity/                 User, StudyRoom, Reservation, ReservationDetail
-│   ├── dao/                    UserDao, StudyRoomDao, ReservationDao
-│   └── repository/             RoomRepository, BookingRepository
-├── ui/
-│   ├── rooms/                  RoomListFragment, RoomListViewModel, RoomAdapter
-│   ├── detail/                 RoomDetailFragment, RoomDetailViewModel, TimeSlotAdapter
-│   ├── booking/                BookingApplyFragment, BookingViewModel
-│   └── mybookings/             MyBookingsFragment, MyBookingsViewModel, BookingAdapter
-└── util/                       DateUtil, PasswordUtil, SessionManager
+  data/            Room entities, DAOs, database seed, repositories
+  domain/          Booking rules (date, time, 3-hour limit)
+  ui/login         Sign in
+  ui/roomlist      Room list, search, capacity filter
+  ui/roomdetail    Room facts, date, booked slots, admin switch
+  ui/booking       Booking form and conflict check
+  ui/mybookings    History, cancel, check-out
 ```
 
-## Build & run
+Screen flow: Sign in → Room list → Room detail → Book a room → My Bookings. The bottom bar switches between Rooms and My Bookings.
 
-Requirements: Android Studio (or JDK 17+ and the Android SDK with API 36.1).
+## Stack
 
-```bash
-./gradlew assembleDebug        # build  (Windows: gradlew.bat assembleDebug)
-./gradlew installDebug         # install on a running emulator / device
-```
+- Kotlin, minSdk 26, compileSdk 36
+- Android Gradle Plugin 8.7.3, Gradle 8.11.1
+- Jetpack Navigation 2.8.5 and Safe Args
+- Room 2.6.1 with KSP
+- Material Components 1.12
+- Coroutines and Flow
 
-Or open the folder in Android Studio and press **Run**.
-`local.properties` (SDK path) is created by Android Studio and is not committed.
+No network permission and no API keys. All rooms and bookings stay in the local database.
 
-## Roadmap
+## Final submission files
 
-- [x] Rooms list with search and capacity filter
-- [x] Room details with booked slots per day
-- [x] Booking form with validation and conflict check
-- [x] My bookings: cancel / check-out
-- [ ] Login / sign-up screen using the `users` table
-- [ ] Admin: open / close rooms
-- [ ] Unit and UI tests
+The `submission` folder holds the final assignment documents:
 
-## AI disclosure
+- `01_Midterm_Project_Proposal.pdf`
+- `03_Project_Demo_Video.mp4` (3 minutes 25 seconds)
+- `04_Actual_Development_Prompts.pdf`
+- `05_Final_Development_Report.pdf`
 
-Cursor AI was used to assist in structuring the project proposal, drafting the Room DB schema
-and scaffolding the app code. All content was reviewed, tested on an emulator and validated by the student.
+The midterm planning notes are still in `proposal.md` and `schema_notes.txt`.

@@ -1,16 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="jei_blue">#1F4E9C</color>
-    <color name="jei_blue_dark">#143670</color>
-    <color name="jei_blue_light">#DCE6F7</color>
-    <color name="jei_accent">#F2A900</color>
-    <color name="white">#FFFFFFFF</color>
-    <color name="black">#FF000000</color>
-
-    <color name="status_confirmed">#1F6FEB</color>
-    <color name="status_completed">#2E9E5B</color>
-    <color name="status_cancelled">#8A8F98</color>
-    <color name="badge_available">#2E9E5B</color>
-    <color name="badge_closed">#8A8F98</color>
-    <color name="error_red">#C62828</color>
+    <color name="jei_navy">#0B3A4A</color>
+    <color name="jei_navy_deep">#072833</color>
+    <color name="jei_teal">#147A8A</color>
+    <color name="jei_gold">#C6A15B</color>
+    <color name="jei_bg">#F3F6F7</color>
+    <color name="jei_ink">#1C2B33</color>
+    <color name="jei_muted">#5E6E76</color>
+    <color name="jei_line">#E2E8EA</color>
+    <color name="white">#FFFFFF</color>
+    <color name="jei_available">#0E7A45</color>
+    <color name="jei_closed">#6B7280</color>
+    <color name="jei_confirmed">#1F5F99</color>
+    <color name="jei_completed">#0E7A45</color>
+    <color name="jei_cancelled">#6B7280</color>
+    <color name="jei_error">#B42318</color>
+    <color name="accent_library">#147A8A</color>
+    <color name="accent_center">#C6A15B</color>
+    <color name="accent_engineering">#1F5F99</color>
+    <color name="accent_business">#8A4B2F</color>
+    <color name="accent_dorm">#6D5BD0</color>
+    <color name="accent_it">#0E7A45</color>
 </resources>

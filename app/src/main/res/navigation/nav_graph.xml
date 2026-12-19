@@ -2,61 +2,59 @@
 <navigation xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/nav_graph"
-    app:startDestination="@id/roomListFragment">
+    app:startDestination="@id/loginFragment">
 
-    <!-- 1. Browse rooms (start destination) -->
+    <fragment
+        android:id="@+id/loginFragment"
+        android:name="com.jei.campusbooking.ui.login.LoginFragment"
+        android:label="@string/sign_in">
+        <action
+            android:id="@+id/action_login_to_rooms"
+            app:destination="@id/roomListFragment"
+            app:popUpTo="@id/loginFragment"
+            app:popUpToInclusive="true" />
+    </fragment>
+
     <fragment
         android:id="@+id/roomListFragment"
-        android:name="com.jei.campusbooking.ui.rooms.RoomListFragment"
-        android:label="@string/title_rooms"
-        tools:layout="@layout/fragment_room_list"
-        xmlns:tools="http://schemas.android.com/tools">
+        android:name="com.jei.campusbooking.ui.roomlist.RoomListFragment"
+        android:label="@string/rooms_title">
         <action
-            android:id="@+id/action_roomList_to_roomDetail"
+            android:id="@+id/action_room_list_to_detail"
             app:destination="@id/roomDetailFragment" />
     </fragment>
 
-    <!-- 2. Room information + booked slots -->
     <fragment
         android:id="@+id/roomDetailFragment"
-        android:name="com.jei.campusbooking.ui.detail.RoomDetailFragment"
-        android:label="@string/title_room_detail"
-        tools:layout="@layout/fragment_room_detail"
-        xmlns:tools="http://schemas.android.com/tools">
+        android:name="com.jei.campusbooking.ui.roomdetail.RoomDetailFragment"
+        android:label="@string/room_detail">
         <argument
             android:name="roomId"
-            app:argType="integer" />
+            app:argType="long" />
         <action
-            android:id="@+id/action_roomDetail_to_bookingApply"
+            android:id="@+id/action_detail_to_booking"
             app:destination="@id/bookingApplyFragment" />
     </fragment>
 
-    <!-- 3. Booking form -->
     <fragment
         android:id="@+id/bookingApplyFragment"
         android:name="com.jei.campusbooking.ui.booking.BookingApplyFragment"
-        android:label="@string/title_book_room"
-        tools:layout="@layout/fragment_booking_apply"
-        xmlns:tools="http://schemas.android.com/tools">
+        android:label="@string/book_a_room">
         <argument
             android:name="roomId"
-            app:argType="integer" />
+            app:argType="long" />
         <argument
             android:name="selectedDate"
-            android:defaultValue=""
             app:argType="string" />
-        <!-- after a successful booking: clear the form + detail screens from the back stack -->
         <action
-            android:id="@+id/action_bookingApply_to_myBookings"
+            android:id="@+id/action_booking_to_my_bookings"
             app:destination="@id/myBookingsFragment"
             app:popUpTo="@id/roomListFragment" />
     </fragment>
 
-    <!-- 4. Booking history -->
     <fragment
         android:id="@+id/myBookingsFragment"
         android:name="com.jei.campusbooking.ui.mybookings.MyBookingsFragment"
-        android:label="@string/title_my_bookings"
-        tools:layout="@layout/fragment_my_bookings"
-        xmlns:tools="http://schemas.android.com/tools" />
+        android:label="@string/my_bookings" />
+
 </navigation>

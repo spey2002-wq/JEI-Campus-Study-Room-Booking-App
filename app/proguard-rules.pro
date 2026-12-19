@@ -1,2 +1,1 @@
-# Add project specific ProGuard rules here.
-# Release minification is disabled for the midterm/final course project.
+# Room and the app models are kept by default for this debug-style course build.

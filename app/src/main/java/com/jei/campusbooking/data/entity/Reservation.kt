@@ -22,41 +22,28 @@ import androidx.room.PrimaryKey
             onDelete = ForeignKey.CASCADE
         )
     ],
-    indices = [
-        Index(value = ["user_id"]),
-        Index(value = ["room_id"])
-    ]
+    indices = [Index("user_id"), Index("room_id")]
 )
 data class Reservation(
     @PrimaryKey(autoGenerate = true)
     @ColumnInfo(name = "reservation_id")
-    val reservationId: Int = 0,
-
+    val reservationId: Long = 0,
     @ColumnInfo(name = "user_id")
-    val userId: Int,
-
+    val userId: Long,
     @ColumnInfo(name = "room_id")
-    val roomId: Int,
-
+    val roomId: Long,
     @ColumnInfo(name = "reservation_date")
-    val reservationDate: String,      // "yyyy-MM-dd"
-
+    val reservationDate: String,
     @ColumnInfo(name = "start_time")
-    val startTime: String,            // "HH:mm"
-
+    val startTime: String,
     @ColumnInfo(name = "end_time")
-    val endTime: String,              // "HH:mm"
-
-    @ColumnInfo(name = "purpose")
+    val endTime: String,
     val purpose: String,
-
-    @ColumnInfo(name = "status", defaultValue = "CONFIRMED")
-    val status: String = Status.CONFIRMED, // CONFIRMED / CANCELLED / COMPLETED
-
+    val status: String,
     @ColumnInfo(name = "created_at")
     val createdAt: String
 ) {
-    object Status {
+    companion object {
         const val CONFIRMED = "CONFIRMED"
         const val CANCELLED = "CANCELLED"
         const val COMPLETED = "COMPLETED"

@@ -3,51 +3,44 @@ package com.jei.campusbooking.ui.mybookings
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.jei.campusbooking.R
-import com.jei.campusbooking.data.AppDatabase
+import com.jei.campusbooking.JEIApplication
+import com.jei.campusbooking.data.SessionManager
+import com.jei.campusbooking.data.entity.Reservation
 import com.jei.campusbooking.data.entity.ReservationDetail
-import com.jei.campusbooking.data.repository.BookingRepository
-import com.jei.campusbooking.util.SessionManager
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class MyBookingsViewModel(application: Application) : AndroidViewModel(application) {
+    private val app = application as JEIApplication
+    private val userId = SessionManager(application).userId
+    private val statusFilter = MutableStateFlow(FILTER_ALL)
 
-    private val repository = BookingRepository(AppDatabase.getDatabase(application))
-    private val userId = SessionManager(application).currentUserId
+    val bookings: StateFlow<List<ReservationDetail>> = combine(
+        app.bookingRepository.observeMyBookings(userId),
+        statusFilter
+    ) { items, filter ->
+        if (filter == FILTER_ALL) items else items.filter { it.reservation.status == filter }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    /** null = show all statuses. */
-    private val statusFilter = MutableStateFlow<String?>(null)
-
-    val bookings: StateFlow<List<ReservationDetail>?> =
-        combine(repository.getMyBookings(userId), statusFilter) { all, status ->
-            if (status == null) all else all.filter { it.status == status }
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
-
-    private val _messages = Channel<Int>(Channel.BUFFERED)
-    val messages = _messages.receiveAsFlow()
-
-    fun setStatusFilter(status: String?) {
+    fun setFilter(status: String) {
         statusFilter.value = status
     }
 
-    fun cancel(reservationId: Int) {
+    fun cancel(reservationId: Long) = update(reservationId, Reservation.CANCELLED)
+
+    fun checkOut(reservationId: Long) = update(reservationId, Reservation.COMPLETED)
+
+    private fun update(reservationId: Long, status: String) {
         viewModelScope.launch {
-            repository.cancel(reservationId)
-            _messages.trySend(R.string.booking_cancelled)
+            app.bookingRepository.updateStatus(reservationId, status)
         }
     }
 
-    fun checkOut(reservationId: Int) {
-        viewModelScope.launch {
-            repository.checkOut(reservationId)
-            _messages.trySend(R.string.booking_completed)
-        }
+    companion object {
+        const val FILTER_ALL = "ALL"
     }
 }

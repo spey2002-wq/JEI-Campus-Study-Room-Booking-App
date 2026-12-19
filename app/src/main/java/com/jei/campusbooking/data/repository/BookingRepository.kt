@@ -1,73 +1,71 @@
 package com.jei.campusbooking.data.repository
 
-import androidx.room.withTransaction
-import com.jei.campusbooking.data.AppDatabase
+import com.jei.campusbooking.data.dao.ReservationDao
+import com.jei.campusbooking.data.dao.StudyRoomDao
+import com.jei.campusbooking.data.dao.UserDao
 import com.jei.campusbooking.data.entity.Reservation
 import com.jei.campusbooking.data.entity.ReservationDetail
+import com.jei.campusbooking.data.entity.User
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
-/** Outcome of trying to create a booking. */
-sealed class BookingResult {
-    data class Success(val reservationId: Long) : BookingResult()
-    object Conflict : BookingResult()
-    object RoomClosed : BookingResult()
-}
+class BookingRepository(
+    private val reservationDao: ReservationDao,
+    private val studyRoomDao: StudyRoomDao,
+    private val userDao: UserDao
+) {
+    suspend fun login(email: String, passwordHash: String): User? {
+        val user = userDao.findByEmail(email.trim()) ?: return null
+        return if (user.passwordHash == passwordHash) user else null
+    }
 
-class BookingRepository(private val db: AppDatabase) {
+    fun observeUser(userId: Long): Flow<User?> = userDao.observeUser(userId)
 
-    private val reservationDao = db.reservationDao()
-    private val roomDao = db.studyRoomDao()
+    fun observeSlots(roomId: Long, date: String): Flow<List<Reservation>> {
+        return reservationDao.observeSlots(roomId, date)
+    }
 
-    fun getBookedSlots(roomId: Int, date: String): Flow<List<Reservation>> =
-        reservationDao.getReservationsByRoomAndDate(roomId, date)
+    fun observeMyBookings(userId: Long): Flow<List<ReservationDetail>> {
+        return reservationDao.observeForUser(userId)
+    }
 
-    fun getMyBookings(userId: Int): Flow<List<ReservationDetail>> =
-        reservationDao.getReservationDetailsByUser(userId)
-
-    /**
-     * Checks the room is open and the slot is free, then inserts the reservation.
-     * Both steps run in ONE transaction so two bookings cannot sneak in between.
-     */
     suspend fun createBooking(
-        userId: Int,
-        roomId: Int,
+        userId: Long,
+        roomId: Long,
         date: String,
-        startTime: String,
-        endTime: String,
+        start: String,
+        end: String,
         purpose: String
-    ): BookingResult = db.withTransaction {
-        val room = roomDao.getRoomById(roomId)
-        if (room == null || !room.isAvailable) {
-            return@withTransaction BookingResult.RoomClosed
-        }
-
-        val conflicts = reservationDao.countConflicts(roomId, date, startTime, endTime)
-        if (conflicts > 0) {
-            return@withTransaction BookingResult.Conflict
-        }
-
-        val now = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"))
-        val id = reservationDao.insertReservation(
+    ): CreateBookingResult {
+        val room = studyRoomDao.getById(roomId) ?: return CreateBookingResult.RoomMissing
+        if (!room.isAvailable) return CreateBookingResult.RoomClosed
+        val conflicts = reservationDao.countConflicts(roomId, date, start, end)
+        if (conflicts > 0) return CreateBookingResult.Conflict
+        val createdAt = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"))
+        val id = reservationDao.insert(
             Reservation(
                 userId = userId,
                 roomId = roomId,
                 reservationDate = date,
-                startTime = startTime,
-                endTime = endTime,
+                startTime = start,
+                endTime = end,
                 purpose = purpose,
-                createdAt = now
+                status = Reservation.CONFIRMED,
+                createdAt = createdAt
             )
         )
-        BookingResult.Success(id)
+        return CreateBookingResult.Success(id)
     }
 
-    suspend fun cancel(reservationId: Int) {
-        reservationDao.updateStatus(reservationId, Reservation.Status.CANCELLED)
+    suspend fun updateStatus(reservationId: Long, status: String) {
+        reservationDao.updateStatus(reservationId, status)
     }
+}
 
-    suspend fun checkOut(reservationId: Int) {
-        reservationDao.updateStatus(reservationId, Reservation.Status.COMPLETED)
-    }
+sealed class CreateBookingResult {
+    data class Success(val reservationId: Long) : CreateBookingResult()
+    data object Conflict : CreateBookingResult()
+    data object RoomClosed : CreateBookingResult()
+    data object RoomMissing : CreateBookingResult()
 }

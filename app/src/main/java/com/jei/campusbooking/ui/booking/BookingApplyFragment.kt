@@ -6,49 +6,46 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
+import androidx.navigation.fragment.navArgs
 import com.google.android.material.snackbar.Snackbar
 import com.jei.campusbooking.R
 import com.jei.campusbooking.databinding.FragmentBookingApplyBinding
-import com.jei.campusbooking.util.DateUtil
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
-/** Screen 3 - choose date / time / purpose and submit the reservation. */
 class BookingApplyFragment : Fragment() {
-
     private var _binding: FragmentBookingApplyBinding? = null
     private val binding get() = _binding!!
+    private val args: BookingApplyFragmentArgs by navArgs()
+    private val viewModel: BookingApplyViewModel by viewModels {
+        BookingApplyViewModel.Factory(requireActivity().application, args.roomId, args.selectedDate)
+    }
+    private val dateFormat = DateTimeFormatter.ofPattern("yyyy-MM-dd (EEE)", Locale.ENGLISH)
+    private val timeFormat = DateTimeFormatter.ofPattern("HH:mm")
 
-    private val viewModel: BookingViewModel by viewModels()
-
-    override fun onCreateView(
-        inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
-    ): View {
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentBookingApplyBinding.inflate(inflater, container, false)
         return binding.root
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-
-        binding.etDate.setOnClickListener { pickDate() }
-        binding.etStartTime.setOnClickListener {
-            pickTime(viewModel.startTime.value ?: LocalTime.of(10, 0)) { viewModel.startTime.value = it }
-        }
-        binding.etEndTime.setOnClickListener {
-            pickTime(viewModel.endTime.value ?: LocalTime.of(12, 0)) { viewModel.endTime.value = it }
-        }
-
-        binding.btnCancel.setOnClickListener { findNavController().navigateUp() }
-        binding.btnSubmit.setOnClickListener {
-            hideError()
+        binding.toolbar.setNavigationOnClickListener { findNavController().navigateUp() }
+        binding.cancelButton.setOnClickListener { findNavController().navigateUp() }
+        binding.dateInput.setOnClickListener { pickDate() }
+        binding.startInput.setOnClickListener { pickTime(viewModel.start.value) { viewModel.start.value = it } }
+        binding.endInput.setOnClickListener { pickTime(viewModel.end.value) { viewModel.end.value = it } }
+        binding.submitButton.setOnClickListener {
+            binding.errorText.isVisible = false
             viewModel.submit(selectedPurpose())
         }
 
@@ -56,37 +53,48 @@ class BookingApplyFragment : Fragment() {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
                     viewModel.room.collect { room ->
-                        if (room != null) {
-                            binding.tvRoomSummary.text =
-                                getString(R.string.room_summary_format, room.roomName, room.building)
+                        binding.roomSummary.text = if (room == null) {
+                            ""
+                        } else {
+                            getString(R.string.room_summary, room.roomName, room.building)
                         }
                     }
                 }
                 launch {
-                    viewModel.date.collect { binding.etDate.setText(DateUtil.prettyDate(it)) }
-                }
-                launch {
-                    viewModel.startTime.collect {
-                        binding.etStartTime.setText(it?.let(DateUtil::timeToDb).orEmpty())
+                    viewModel.date.collect { date ->
+                        binding.dateInput.setText(date.format(dateFormat))
                     }
                 }
                 launch {
-                    viewModel.endTime.collect {
-                        binding.etEndTime.setText(it?.let(DateUtil::timeToDb).orEmpty())
+                    viewModel.start.collect { binding.startInput.setText(it.format(timeFormat)) }
+                }
+                launch {
+                    viewModel.end.collect { binding.endInput.setText(it.format(timeFormat)) }
+                }
+                launch {
+                    viewModel.slots.collect { slots ->
+                        binding.bookedSummary.text = if (slots.isEmpty()) {
+                            getString(R.string.no_slots_on_date)
+                        } else {
+                            slots.joinToString("\n") { "${it.startTime} – ${it.endTime}   ${it.purpose}" }
+                        }
                     }
+                }
+                launch {
+                    viewModel.submitting.collect { busy -> binding.submitButton.isEnabled = !busy }
                 }
                 launch {
                     viewModel.events.collect { event ->
                         when (event) {
-                            is BookingEvent.Error -> showError(getString(event.messageRes))
                             BookingEvent.Saved -> {
-                                Snackbar.make(
-                                    requireActivity().findViewById(android.R.id.content),
-                                    R.string.booking_saved,
-                                    Snackbar.LENGTH_LONG
-                                ).show()
-                                // Booking form + room detail are popped (see nav_graph popUpTo)
-                                findNavController().navigate(R.id.action_bookingApply_to_myBookings)
+                                Snackbar.make(binding.root, R.string.booking_saved, Snackbar.LENGTH_LONG).show()
+                                findNavController().navigate(
+                                    BookingApplyFragmentDirections.actionBookingToMyBookings()
+                                )
+                            }
+                            is BookingEvent.Error -> {
+                                binding.errorText.text = event.message
+                                binding.errorText.isVisible = true
                             }
                         }
                     }
@@ -95,43 +103,43 @@ class BookingApplyFragment : Fragment() {
         }
     }
 
-    private fun selectedPurpose(): String = when (binding.rgPurpose.checkedRadioButtonId) {
-        R.id.rb_presentation -> getString(R.string.purpose_presentation)
-        R.id.rb_self_study -> getString(R.string.purpose_self_study)
-        R.id.rb_other -> getString(R.string.purpose_other)
-        else -> getString(R.string.purpose_group_study)
+    private fun selectedPurpose(): String {
+        return when (binding.purposeGroup.checkedRadioButtonId) {
+            R.id.purpose_presentation -> getString(R.string.purpose_presentation)
+            R.id.purpose_self -> getString(R.string.purpose_self)
+            R.id.purpose_other -> getString(R.string.purpose_other)
+            R.id.purpose_group_study -> getString(R.string.purpose_group)
+            else -> ""
+        }
     }
 
     private fun pickDate() {
         val current = viewModel.date.value
         val dialog = DatePickerDialog(
             requireContext(),
-            { _, year, month, day -> viewModel.date.value = LocalDate.of(year, month + 1, day) },
-            current.year, current.monthValue - 1, current.dayOfMonth
+            { _, year, month, day ->
+                viewModel.date.value = LocalDate.of(year, month + 1, day)
+            },
+            current.year,
+            current.monthValue - 1,
+            current.dayOfMonth
         )
-        dialog.datePicker.minDate = System.currentTimeMillis() - 1000
+        dialog.datePicker.minDate = System.currentTimeMillis() - 1_000
         dialog.show()
     }
 
-    private fun pickTime(initial: LocalTime, onPicked: (LocalTime) -> Unit) {
+    private fun pickTime(current: LocalTime, onPicked: (LocalTime) -> Unit) {
         TimePickerDialog(
             requireContext(),
             { _, hour, minute -> onPicked(LocalTime.of(hour, minute)) },
-            initial.hour, initial.minute, true
+            current.hour,
+            current.minute,
+            true
         ).show()
     }
 
-    private fun showError(message: String) {
-        binding.tvError.text = message
-        binding.tvError.visibility = View.VISIBLE
-    }
-
-    private fun hideError() {
-        binding.tvError.visibility = View.GONE
-    }
-
     override fun onDestroyView() {
-        _binding = null
         super.onDestroyView()
+        _binding = null
     }
 }

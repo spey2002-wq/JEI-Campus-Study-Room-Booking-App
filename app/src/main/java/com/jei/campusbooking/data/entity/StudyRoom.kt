@@ -12,24 +12,17 @@ import androidx.room.PrimaryKey
 data class StudyRoom(
     @PrimaryKey(autoGenerate = true)
     @ColumnInfo(name = "room_id")
-    val roomId: Int = 0,
-
+    val roomId: Long = 0,
     @ColumnInfo(name = "room_name")
     val roomName: String,
-
-    @ColumnInfo(name = "building")
     val building: String,
-
-    @ColumnInfo(name = "floor")
     val floor: Int,
-
-    @ColumnInfo(name = "capacity")
     val capacity: Int,
-
-    @ColumnInfo(name = "equipment", defaultValue = "")
-    val equipment: String = "",
-
-    // Room stores Boolean as INTEGER (true = 1, false = 0)
-    @ColumnInfo(name = "is_available", defaultValue = "1")
+    val equipment: String,
+    @ColumnInfo(name = "is_available")
     val isAvailable: Boolean = true
-)
+) {
+    fun floorLabel(): String = "${floor}F"
+
+    fun equipmentLabel(): String = equipment.replace(",", ", ")
+}

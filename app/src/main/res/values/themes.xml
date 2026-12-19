@@ -1,10 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.JEICampusBooking" parent="Theme.Material3.Light.NoActionBar">
-        <item name="colorPrimary">@color/jei_blue</item>
+    <style name="Theme.JEIStudyRoom" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/jei_teal</item>
         <item name="colorOnPrimary">@color/white</item>
-        <item name="colorPrimaryContainer">@color/jei_blue_light</item>
-        <item name="colorSecondary">@color/jei_accent</item>
-        <item name="android:statusBarColor">@color/jei_blue_dark</item>
+        <item name="colorPrimaryContainer">@color/jei_navy</item>
+        <item name="colorSecondary">@color/jei_gold</item>
+        <item name="colorOnSecondary">@color/jei_navy_deep</item>
+        <item name="colorSurface">@color/white</item>
+        <item name="colorError">@color/jei_error</item>
+        <item name="android:colorBackground">@color/jei_bg</item>
+        <item name="android:statusBarColor">@color/jei_navy</item>
+        <item name="android:navigationBarColor">@color/white</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <style name="ThemeOverlay.JEI.Toolbar" parent="ThemeOverlay.Material3.Dark.ActionBar">
+        <item name="colorControlNormal">@color/white</item>
+        <item name="android:textColorPrimary">@color/white</item>
+    </style>
+
+    <style name="JEI.Badge" parent="TextAppearance.Material3.LabelMedium">
+        <item name="android:textColor">@color/white</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:paddingStart">10dp</item>
+        <item name="android:paddingEnd">10dp</item>
+        <item name="android:paddingTop">4dp</item>
+        <item name="android:paddingBottom">4dp</item>
+        <item name="android:background">@drawable/bg_badge</item>
     </style>
 </resources>
